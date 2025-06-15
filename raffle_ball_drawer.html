@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sport Dog Squares - Raffle Ball Drawer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f0f4f8;
+      text-align: center;
+      padding: 50px;
+    }
+    h1 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+      color: #333;
+    }
+    #ball {
+      font-size: 5rem;
+      margin: 30px 0;
+      color: #007bff;
+    }
+    button {
+      font-size: 1.2rem;
+      padding: 10px 20px;
+      border: none;
+      background-color: #28a745;
+      color: white;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background-color: #ccc;
+      cursor: not-allowed;
+    }
+    #remaining {
+      margin-top: 20px;
+      font-size: 1rem;
+      color: #555;
+    }
+    audio {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>Sport Dog Squares</h1>
+  <div id="ball">🎱</div>
+  <button id="drawButton">Draw Ball</button>
+  <div id="remaining">Balls remaining: 100</div>
+
+  <!-- Background music -->
+  <audio id="music" autoplay loop>
+    <source src="https://www.bensound.com/bensound-music/bensound-happyrock.mp3" type="audio/mp3">
+    Your browser does not support the audio element.
+  </audio>
+
+  <script>
+    const ballDisplay = document.getElementById('ball');
+    const drawButton = document.getElementById('drawButton');
+    const remainingDisplay = document.getElementById('remaining');
+
+    let balls = Array.from({ length: 100 }, (_, i) => i + 1);
+
+    drawButton.addEventListener('click', () => {
+      if (balls.length === 0) return;
+
+      const randomIndex = Math.floor(Math.random() * balls.length);
+      const drawnBall = balls.splice(randomIndex, 1)[0];
+
+      ballDisplay.textContent = drawnBall;
+      remainingDisplay.textContent = `Balls remaining: ${balls.length}`;
+
+      if (balls.length === 0) {
+        drawButton.disabled = true;
+        drawButton.textContent = 'All Balls Drawn';
+      }
+    });
+  </script>
+</body>
+</html>
