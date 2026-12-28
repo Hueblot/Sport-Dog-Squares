@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "2.89.0",
-    "three": "0.182.0"
+    "three": "0.182.0",
+    "firebase": "12.6.0"
   },
   "devDependencies": {
     "vite": "7.3.1"
