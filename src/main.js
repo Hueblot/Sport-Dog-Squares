@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { firebaseReady, signInOperator, watchAuth, startPresence, watchPublishedBoard, publishBoard } from './firebase.js';
+import { firebaseReady, signInOperator, watchAuth, startPresence, watchPublishedBoard, publishBoard, publishMusicTrack, watchMusicTrack } from './firebase.js';
 
 const app = document.querySelector('#app');
 
@@ -338,8 +338,9 @@ audioVolume.addEventListener('input', () => { audio.volume = Number(audioVolume.
 document.querySelector('#music-set-url').addEventListener('click', () => {
   const url = document.querySelector('#music-url').value.trim();
   if (!/^https:\/\//i.test(url)) { trackLabel.textContent = 'ENTER A PUBLIC HTTPS AUDIO URL'; return; }
-  broadcastTrackUrl = url; audio.src = url; audio.load(); trackLabel.textContent = 'BROADCAST TRACK SELECTED';
+  broadcastTrackUrl = url; audio.src = url; audio.load(); trackLabel.textContent = 'SENDING TRACK TO LIVE ROOM…';
   audioToggle.disabled = false;
+  publishMusicTrack(url).then(() => { trackLabel.textContent = 'BROADCAST TRACK PUBLISHED'; }).catch(error => { trackLabel.textContent = error.message || 'TRACK PUBLISH FAILED'; });
 });
 document.querySelector('#music-file').addEventListener('change', event => {
   const file = event.target.files?.[0]; if (!file) return;
@@ -347,4 +348,11 @@ document.querySelector('#music-file').addEventListener('change', event => {
   localAudioUrl = URL.createObjectURL(file); audio.src = localAudioUrl; audio.load();
   trackLabel.textContent = 'LOCAL PREVIEW: ' + file.name;
   audioToggle.disabled = false;
+});
+
+watchMusicTrack(data => {
+  if (!data?.url || data.url === broadcastTrackUrl) return;
+  broadcastTrackUrl = data.url;
+  audio.src = data.url; audio.load(); audioToggle.disabled = false;
+  trackLabel.textContent = 'LIVE BROADCAST TRACK READY';
 });
