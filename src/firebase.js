@@ -28,6 +28,22 @@ export function watchPublishedBoard(callback) {
   if (!db) { callback(null); return () => {}; }
   return onValue(ref(db, 'room/public/board'), snapshot => callback(snapshot.val()));
 }
+export async function publishBackground(image) {
+  if (!auth?.currentUser || !db) throw new Error('Sign in to the private operator account first.');
+  await set(ref(db, 'room/public/background'), { image: image || '', updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+}
+export function watchBackground(callback) {
+  if (!db) { callback(null); return () => {}; }
+  return onValue(ref(db, 'room/public/background'), snapshot => callback(snapshot.val()));
+}
+export async function publishDraw(numbers) {
+  if (!auth?.currentUser || !db) throw new Error('Live drawing is not connected. Configure Firebase and sign in first.');
+  await set(ref(db, 'room/public/draw'), { numbers, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+}
+export function watchDraw(callback) {
+  if (!db) { callback(null); return () => {}; }
+  return onValue(ref(db, 'room/public/draw'), snapshot => callback(snapshot.val()));
+}
 export async function publishMusicTrack(url) {
   if (!auth?.currentUser || !db) throw new Error('Sign in to the private operator account first.');
   await set(ref(db, 'room/public/music'), { url, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
@@ -38,7 +54,7 @@ export function watchMusicTrack(callback) {
 }
 export async function publishBoard(board) {
   if (!auth?.currentUser || !db) throw new Error('Sign in to the private operator account first.');
-  await set(ref(db, 'room/public/board'), { title: String(board.title || 'SPORT DOG SQUARES'), names: board.names.map(v => String(v || '').slice(0,48)), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+  await set(ref(db, 'room/public/board'), { title: String(board.title || 'SPORT DOG SQUARES'), names: board.names.map(v => String(v || '').slice(0,48)), ticketPrice: String(board.ticketPrice || '').slice(0,24), paymentInfo: String(board.paymentInfo || '').slice(0,500), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
 }
 export async function startPresence(onCount) {
   if (!db || !auth) { onCount('—'); return; }
