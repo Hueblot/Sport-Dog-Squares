@@ -8,6 +8,12 @@
         },
         "music": {
           ".write": "auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email == 'REPLACE_WITH_YOUR_OPERATOR_EMAIL'"
+        },
+        "background": {
+          ".write": "auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email == 'REPLACE_WITH_YOUR_OPERATOR_EMAIL'"
+        },
+        "draw": {
+          ".write": "auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email == 'REPLACE_WITH_YOUR_OPERATOR_EMAIL'"
         }
       }
     },
