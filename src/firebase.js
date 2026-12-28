@@ -52,6 +52,6 @@ export async function startPresence(onCount) {
       await onDisconnect(ownRef).remove();
       await set(ownRef, { connectedAt: serverTimestamp() });
     });
-    onValue(ref(db, 'presence/public'), snapshot => onCount(snapshot.size));
+    onValue(ref(db, 'presence/public'), snapshot => onCount(snapshot.numChildren()));
   } catch { onCount('—'); }
 }
