@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
-import { firebaseReady, signInOperator, watchAuth, startPresence, watchPublishedBoard, publishBoard, publishMusicTrack, watchMusicTrack } from './firebase.js';
+import { firebaseReady, signInOperator, watchAuth, startPresence, watchPublishedBoard, publishBoard, publishMusicTrack, watchMusicTrack, publishBackground, watchBackground, publishDraw, watchDraw } from './firebase.js';
 
 const app = document.querySelector('#app');
 
@@ -56,19 +56,23 @@ app.innerHTML = `
           <div><span class="section-kicker">THE OFFICIAL 100-SQUARE BOARD</span><h2>Sport Dog Squares Board</h2><p>One hundred squares. Every assignment visible to the audience.</p></div>
           <div class="board-actions"><span class="board-save-status" id="board-save-status">VIEW MODE</span><button class="board-button" id="board-edit-toggle" type="button">EDIT BOARD</button></div>
         </div>
+        <div class="board-meta" id="board-meta"><div><span class="meta-label">TICKET PRICE</span><strong id="ticket-price-display">SET BY OPERATOR</strong></div><div><span class="meta-label">HOW TO PAY / PAYOUTS</span><p id="payment-info-display">Payment and payout details will appear here.</p></div></div>
         <div class="board-toolbar" id="board-toolbar" hidden>
           <label class="board-label" for="board-title-input">BOARD TITLE</label><input id="board-title-input" maxlength="70" value="SPORT DOG SQUARES" />
+          <label class="board-label" for="ticket-price-input">TICKET PRICE</label><input id="ticket-price-input" maxlength="24" placeholder="$20 per square" />
+          <label class="board-label" for="payment-info-input">HOW TO PAY / PAYOUTS</label><textarea id="payment-info-input" maxlength="500" placeholder="Payment methods, payment instructions, and payout breakdown"></textarea>
           <button class="board-button board-button-muted" id="board-clear" type="button">CLEAR NAMES</button>
           <button class="board-button board-button-muted" id="board-export" type="button">EXPORT CSV</button>
           <label class="board-button board-upload-label" for="board-import">IMPORT CSV</label><input id="board-import" type="file" accept=".csv,text/csv" hidden />
-          <span class="board-hint">Tap a square to enter or edit its name. Changes save as a local draft in this browser.</span>
+          <span class="board-hint">Tap a square to enter or edit its name. Set the ticket price and payment / payout details here, then publish the board.</span>
         </div>
         <div class="board-wrap">
           <div class="board-grid" id="board-grid" aria-label="Editable 100-square board"></div>
         </div>
         <div class="board-foot"><span><b id="board-filled-count">0</b> / 100 SQUARES ASSIGNED</span><span id="board-title-display">SPORT DOG SQUARES</span></div>
       </section>
-\n
+
+
       <section class="music-panel" id="music-panel">
         <div class="music-copy"><span class="section-kicker">LIVE BROADCAST AUDIO</span><h2>Music & Atmosphere</h2><p>Enable sound to hear the broadcast soundtrack. Each viewer controls their own volume.</p></div>
         <div class="music-controls">
@@ -88,9 +92,17 @@ app.innerHTML = `
           <p id="operator-auth-message" role="status">Private operator account required. Public visitors cannot edit the board.</p>
         </form>
         <div class="operator-tools" id="operator-tools" hidden>
+          <div class="operator-tool-title">LIVE DRAW CONTROLS</div>
+          <p>Mix the chamber and draw one remaining numbered ball. Numbers cannot repeat.</p>
+          <button class="board-button" id="draw-next" type="button">MIX & DRAW NEXT BALL</button>
+          <button class="board-button board-button-muted" id="draw-reset" type="button">RESET DRAW (OPERATOR)</button>
           <div class="operator-tool-title">BOARD PUBLISHING</div>
           <p>Make your changes in the board editor, then publish them for every live viewer.</p>
           <button class="board-button" id="board-publish" type="button">PUBLISH BOARD LIVE</button>
+          <div class="operator-tool-title">ROOM BACKGROUND</div>
+          <label class="operator-url-label">Upload a background picture<input id="background-file" type="file" accept="image/*"></label>
+          <button class="board-button board-button-muted" id="background-clear" type="button">REMOVE BACKGROUND</button>
+          <p class="operator-note">Images are resized before publishing. Choose a wide image for the best fit behind the machine and board.</p>
           <div class="operator-tool-title">BROADCAST MUSIC</div>
           <label class="operator-url-label">Public MP3 / audio URL<input id="music-url" type="url" placeholder="https://your-host.com/track.mp3"></label>
           <button class="board-button board-button-muted" id="music-set-url" type="button">SET BROADCAST TRACK</button>
@@ -135,6 +147,10 @@ const wire = new THREE.Mesh(
 chamber.add(wire);
 
 const ballColors = [0xf7f3e9,0xe8d5b1,0xfafafa,0xd7b77a,0xeee5d5,0xc6a66b];
+const ballByNumber = new Map();
+let mixing = false;
+let drawnNumbers = [];
+let drawBusy = false;
 const balls = [];
 const ballGeo = new THREE.SphereGeometry(0.155, 28, 22);
 const numberCanvas = document.createElement('canvas');
@@ -154,7 +170,7 @@ for (let i=1;i<=100;i++) {
   ball.position.set(r*Math.sin(v)*Math.cos(u),r*Math.sin(v)*Math.sin(u),r*Math.cos(v));
   ball.userData.velocity = new THREE.Vector3((Math.random()-.5)*.018,(Math.random()-.5)*.018,(Math.random()-.5)*.018);
   const label = new THREE.Mesh(new THREE.CircleGeometry(0.082,24),new THREE.MeshBasicMaterial({map:makeNumberTexture(i,ballColors[(i-1)%ballColors.length]), transparent:true}));
-  label.position.z = 0.149; ball.add(label); balls.push(ball); chamber.add(ball);
+  label.position.z = 0.149; ball.add(label); ball.userData.number = i; ballByNumber.set(i,ball); balls.push(ball); chamber.add(ball);
 }
 const ringMat = new THREE.MeshStandardMaterial({color:0xb18a4d,metalness:.82,roughness:.25});
 for (const y of [-2.22,2.22]) {
@@ -162,7 +178,7 @@ for (const y of [-2.22,2.22]) {
   ring.rotation.x = Math.PI/2; ring.position.y = y; chamber.add(ring);
 }
 const neck = new THREE.Mesh(new THREE.CylinderGeometry(.52,.66,.58,48),ringMat); neck.position.y=-2.35; chamber.add(neck);
-const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.48,.55,64),new THREE.MeshStandardMaterial({color:0x172332,metalness:.72,roughness:.32})); pedestal.position.y=-2.75; chamber.add(pedestal);
+const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.48,.55,64),new THREE.MeshStandardMaterial({color:0x3b2a15,metalness:.72,roughness:.32})); pedestal.position.y=-2.75; chamber.add(pedestal);
 const pedestalEdge = new THREE.Mesh(new THREE.TorusGeometry(1.35,.035,12,64),new THREE.MeshBasicMaterial({color:0xe4b96c})); pedestalEdge.rotation.x=Math.PI/2; pedestalEdge.position.y=-2.52; chamber.add(pedestalEdge);
 
 function resize() {
@@ -172,17 +188,20 @@ function resize() {
 }
 new ResizeObserver(resize).observe(mount); resize();
 let active = true;
+let mixUntil = 0;
 function animate() {
   requestAnimationFrame(animate);
   const t = performance.now()*.001;
-  chamber.rotation.y = Math.sin(t*.22)*.12 + Math.sin(t*.08)*.08;
+  const isMixing = performance.now() < mixUntil;
+  chamber.rotation.y += isMixing ? .065 : (Math.sin(t*.22)*.0009 + Math.sin(t*.08)*.0005);
   chamber.rotation.x = Math.sin(t*.18)*.045;
   balls.forEach((b,i)=>{
     const v=b.userData.velocity;
     b.position.add(v);
     if (b.position.length()>1.82) { b.position.setLength(1.78); v.multiplyScalar(-1); }
-    v.x += (Math.random()-.5)*.0007; v.y += (Math.random()-.5)*.0007; v.z += (Math.random()-.5)*.0007;
-    v.clampLength(0,.025);
+    const turbulence = isMixing ? .008 : .0007;
+    v.x += (Math.random()-.5)*turbulence; v.y += (Math.random()-.5)*turbulence; v.z += (Math.random()-.5)*turbulence;
+    v.clampLength(0,isMixing ? .075 : .025);
     b.rotation.x+=.004+(i%3)*.001; b.rotation.y+=.006;
   });
   renderer.render(scene,camera);
@@ -204,11 +223,11 @@ const boardStorageKey = 'sport-dog-squares-board-draft-v1';
 let operatorSignedIn = false;
 let publishedBoard = false;
 let boardEditing = false;
-let boardData = { title: 'SPORT DOG SQUARES', names: Array(100).fill('') };
+let boardData = { title: 'SPORT DOG SQUARES', names: Array(100).fill(''), ticketPrice: '', paymentInfo: '' };
 try {
   const savedBoard = JSON.parse(localStorage.getItem(boardStorageKey) || 'null');
   if (savedBoard && Array.isArray(savedBoard.names) && savedBoard.names.length === 100) {
-    boardData = { title: String(savedBoard.title || boardData.title), names: savedBoard.names.map(v => String(v || '').slice(0,48)) };
+    boardData = { title: String(savedBoard.title || boardData.title), names: savedBoard.names.map(v => String(v || '').slice(0,48)), ticketPrice: String(savedBoard.ticketPrice || ''), paymentInfo: String(savedBoard.paymentInfo || '') };
   }
 } catch {}
 function renderBoard() {
@@ -231,6 +250,10 @@ function renderBoard() {
   document.querySelector('#board-filled-count').textContent = String(filled);
   boardTitleDisplay.textContent = boardData.title;
   boardTitleInput.value = boardData.title;
+  document.querySelector('#ticket-price-input').value = boardData.ticketPrice;
+  document.querySelector('#payment-info-input').value = boardData.paymentInfo;
+  document.querySelector('#ticket-price-display').textContent = boardData.ticketPrice || 'SET BY OPERATOR';
+  document.querySelector('#payment-info-display').textContent = boardData.paymentInfo || 'Payment and payout details will appear here.';
   boardGrid.classList.toggle('is-editing', boardEditing);
   boardToolbar.hidden = !boardEditing;
   boardEditToggle.textContent = boardEditing ? 'DONE EDITING' : 'EDIT BOARD';
@@ -252,6 +275,8 @@ function persistBoard() {
 }
 boardEditToggle.addEventListener('click', () => { if (!operatorSignedIn) return; boardEditing = !boardEditing; renderBoard(); });
 boardTitleInput.addEventListener('input', () => { boardData.title = boardTitleInput.value.trim().slice(0,70) || 'SPORT DOG SQUARES'; boardTitleDisplay.textContent = boardData.title; persistBoard(); });
+document.querySelector('#ticket-price-input').addEventListener('input', e => { boardData.ticketPrice = e.target.value.slice(0,24); document.querySelector('#ticket-price-display').textContent = boardData.ticketPrice || 'SET BY OPERATOR'; persistBoard(); });
+document.querySelector('#payment-info-input').addEventListener('input', e => { boardData.paymentInfo = e.target.value.slice(0,500); document.querySelector('#payment-info-display').textContent = boardData.paymentInfo || 'Payment and payout details will appear here.'; persistBoard(); });
 document.querySelector('#board-clear').addEventListener('click', () => {
   if (!window.confirm('Clear all 100 square names?')) return;
   boardData.names = Array(100).fill(''); persistBoard(); renderBoard();
@@ -315,12 +340,67 @@ watchPublishedBoard(data => {
   if (!data || !Array.isArray(data.names) || data.names.length !== 100) return;
   publishedBoard = true;
   if (!boardEditing) {
-    boardData = { title: String(data.title || 'SPORT DOG SQUARES'), names: data.names.map(v => String(v || '').slice(0,48)) };
+    boardData = { title: String(data.title || 'SPORT DOG SQUARES'), names: data.names.map(v => String(v || '').slice(0,48)), ticketPrice: String(data.ticketPrice || ''), paymentInfo: String(data.paymentInfo || '') };
     renderBoard();
     boardSaveStatus.textContent = 'LIVE BOARD';
   }
 });
 startPresence(count => { document.querySelector('#viewer-count').textContent = String(count); });
+
+function renderDraw(data) {
+  if (!data) return;
+  drawnNumbers = Array.isArray(data.numbers) ? data.numbers.map(Number).filter(n => n >= 1 && n <= 100) : [];
+  const last = drawnNumbers[drawnNumbers.length - 1];
+  document.querySelector('#drawn-count').innerHTML = drawnNumbers.length + ' <small>/ 100</small>';
+  document.querySelector('#draw-status').textContent = drawnNumbers.length >= 100 ? 'COMPLETE' : (drawnNumbers.length ? 'IN PROGRESS' : 'STANDBY');
+  document.querySelector('#result-number').textContent = last ? String(last).padStart(2,'0') : '— —';
+  document.querySelector('#result-caption').textContent = last ? 'OFFICIAL NUMBER DRAWN' : 'AWAITING FIRST DRAW';
+  document.querySelector('#history-count').textContent = drawnNumbers.length + ' RESULTS';
+  const history = document.querySelector('#history-list'); history.innerHTML = '';
+  if (!drawnNumbers.length) history.innerHTML = '<p class="empty-history">The official results will appear here.</p>';
+  drawnNumbers.slice().reverse().forEach(n => { const el=document.createElement('span'); el.className='history-ball'; el.textContent=String(n).padStart(2,'0'); history.appendChild(el); });
+  balls.forEach(ball => { const out = drawnNumbers.includes(ball.userData.number); ball.visible = !out; });
+}
+watchDraw(renderDraw);
+document.querySelector('#draw-next').addEventListener('click', async () => {
+  if (!operatorSignedIn || drawBusy) return;
+  const remaining = Array.from({length:100},(_,i)=>i+1).filter(n=>!drawnNumbers.includes(n));
+  if (!remaining.length) return;
+  drawBusy = true; const button=document.querySelector('#draw-next'); button.disabled=true;
+  document.querySelector('#machine-status').innerHTML='<i></i> MIXING';
+  document.querySelector('#draw-status').textContent='MIXING';
+  mixUntil = performance.now() + 2600;
+  balls.forEach(ball => { if (ball.visible) { const v=ball.userData.velocity; v.set((Math.random()-.5)*.07,(Math.random()-.5)*.07,(Math.random()-.5)*.07); } });
+  await new Promise(resolve=>setTimeout(resolve,2700));
+  const random = new Uint32Array(1); const limit = Math.floor(0x100000000 / remaining.length) * remaining.length;
+  let value; do { crypto.getRandomValues(random); value=random[0]; } while (value >= limit);
+  const number = remaining[value % remaining.length];
+  const ball = ballByNumber.get(number);
+  if (ball) { ball.visible=true; ball.position.set(0,-1.55,1.85); ball.scale.setScalar(1.65); }
+  const nextNumbers = [...drawnNumbers,number];
+  try { await publishDraw(nextNumbers); renderDraw({numbers:nextNumbers}); document.querySelector('#machine-status').innerHTML='<i></i> DRAW COMPLETE'; }
+  catch(error) { document.querySelector('#draw-status').textContent='NOT PUBLISHED'; document.querySelector('#machine-status').innerHTML='<i></i> OFFLINE'; authMessage.textContent=error.message; }
+  finally { drawBusy=false; button.disabled=false; }
+});
+document.querySelector('#draw-reset').addEventListener('click', async () => {
+  if (!operatorSignedIn || !window.confirm('Reset the drawing and return all 100 balls to the chamber?')) return;
+  try { await publishDraw([]); balls.forEach(ball=>{ball.visible=true;ball.scale.setScalar(1);}); renderDraw({numbers:[]}); document.querySelector('#machine-status').innerHTML='<i></i> STANDBY'; }
+  catch(error) { authMessage.textContent=error.message; }
+});
+watchBackground(data => { const stage=document.querySelector('.machine-stage'); if (data?.image) { stage.style.backgroundImage='linear-gradient(90deg,rgba(8,6,3,.68),rgba(8,6,3,.18),rgba(8,6,3,.68)),url("'+data.image+'")'; stage.style.backgroundSize='cover'; stage.style.backgroundPosition='center'; } else { stage.style.backgroundImage=''; } });
+document.querySelector('#background-file').addEventListener('change', async e => {
+  const file=e.target.files?.[0]; if(!file) return;
+  if(!file.type.startsWith('image/')) { authMessage.textContent='Choose an image file.'; return; }
+  const img=new Image(); const localUrl=URL.createObjectURL(file);
+  try { await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src=localUrl;});
+    const scale=Math.min(1,1600/img.width,1000/img.height); const canvas=document.createElement('canvas'); canvas.width=Math.round(img.width*scale); canvas.height=Math.round(img.height*scale);
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height); let image=canvas.toDataURL('image/jpeg',.78);
+    if(image.length>900000) image=canvas.toDataURL('image/jpeg',.58);
+    await publishBackground(image); authMessage.textContent='Background published for all viewers.';
+  } catch(error) { authMessage.textContent=error.message || 'Background upload failed.'; }
+  finally { URL.revokeObjectURL(localUrl); e.target.value=''; }
+});
+document.querySelector('#background-clear').addEventListener('click', async () => { try { await publishBackground(''); authMessage.textContent='Background removed.'; } catch(error) { authMessage.textContent=error.message; } });
 const audio = document.querySelector('#broadcast-audio');
 const audioEnable = document.querySelector('#audio-enable');
 const audioToggle = document.querySelector('#audio-toggle');
