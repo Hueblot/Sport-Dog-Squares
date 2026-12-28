@@ -5,6 +5,9 @@
         ".read": true,
         "board": {
           ".write": "auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email == 'REPLACE_WITH_YOUR_OPERATOR_EMAIL'"
+        },
+        "music": {
+          ".write": "auth != null && auth.token.email != null && auth.token.email_verified == true && auth.token.email == 'REPLACE_WITH_YOUR_OPERATOR_EMAIL'"
         }
       }
     },
