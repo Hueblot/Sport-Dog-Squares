@@ -49,7 +49,25 @@ app.innerHTML = `
         </aside>
       </section>
 
-      <section class="notice-bar"><span class="notice-icon">ⓘ</span><p>This is the public viewing room. Official results are published by the authorized drawing operator.</p><span class="secure-label">OFFICIAL RESULTS</span></section>
+
+      <section class="board-panel" id="squares-board">
+        <div class="board-heading">
+          <div><span class="section-kicker">THE OFFICIAL 100-SQUARE BOARD</span><h2>Sport Dog Squares Board</h2><p>One hundred squares. Every assignment visible to the audience.</p></div>
+          <div class="board-actions"><span class="board-save-status" id="board-save-status">VIEW MODE</span><button class="board-button" id="board-edit-toggle" type="button">EDIT BOARD</button></div>
+        </div>
+        <div class="board-toolbar" id="board-toolbar" hidden>
+          <label class="board-label" for="board-title-input">BOARD TITLE</label><input id="board-title-input" maxlength="70" value="SPORT DOG SQUARES" />
+          <button class="board-button board-button-muted" id="board-clear" type="button">CLEAR NAMES</button>
+          <button class="board-button board-button-muted" id="board-export" type="button">EXPORT CSV</button>
+          <label class="board-button board-upload-label" for="board-import">IMPORT CSV</label><input id="board-import" type="file" accept=".csv,text/csv" hidden />
+          <span class="board-hint">Tap a square to enter or edit its name. Changes save as a local draft in this browser.</span>
+        </div>
+        <div class="board-wrap">
+          <div class="board-grid" id="board-grid" aria-label="Editable 100-square board"></div>
+        </div>
+        <div class="board-foot"><span><b id="board-filled-count">0</b> / 100 SQUARES ASSIGNED</span><span id="board-title-display">SPORT DOG SQUARES</span></div>
+      </section>
+\n      <section class="notice-bar"><span class="notice-icon">ⓘ</span><p>This is the public viewing room. Official results are published by the authorized drawing operator.</p><span class="secure-label">OFFICIAL RESULTS</span></section>
       <footer><span>SPORT DOG SQUARES LIVE</span><span>POWERED BY FRENCHTERRIERS.COM</span></footer>
     </main>
   </div>
@@ -140,3 +158,81 @@ function animate() {
 animate();
 
 window.addEventListener('resize',resize);
+\n
+const boardGrid = document.querySelector('#board-grid');
+const boardTitleInput = document.querySelector('#board-title-input');
+const boardTitleDisplay = document.querySelector('#board-title-display');
+const boardEditToggle = document.querySelector('#board-edit-toggle');
+const boardToolbar = document.querySelector('#board-toolbar');
+const boardSaveStatus = document.querySelector('#board-save-status');
+const boardStorageKey = 'sport-dog-squares-board-draft-v1';
+let boardEditing = false;
+let boardData = { title: 'SPORT DOG SQUARES', names: Array(100).fill('') };
+try {
+  const savedBoard = JSON.parse(localStorage.getItem(boardStorageKey) || 'null');
+  if (savedBoard && Array.isArray(savedBoard.names) && savedBoard.names.length === 100) {
+    boardData = { title: String(savedBoard.title || boardData.title), names: savedBoard.names.map(v => String(v || '').slice(0,48)) };
+  }
+} catch {}
+function renderBoard() {
+  boardGrid.innerHTML = '';
+  boardData.names.forEach((name, index) => {
+    const cell = document.createElement('div');
+    cell.className = 'square-cell' + (name ? ' is-assigned' : '');
+    cell.dataset.index = String(index);
+    const number = document.createElement('span'); number.className = 'square-number'; number.textContent = String(index + 1).padStart(2,'0');
+    const value = document.createElement('span'); value.className = 'square-name'; value.textContent = name || (boardEditing ? '＋ ADD NAME' : 'OPEN');
+    cell.append(number, value);
+    if (boardEditing) {
+      cell.tabIndex = 0; cell.setAttribute('role','button'); cell.setAttribute('aria-label', 'Edit square ' + (index + 1));
+      cell.addEventListener('click', () => editSquare(index));
+      cell.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editSquare(index); } });
+    }
+    boardGrid.appendChild(cell);
+  });
+  const filled = boardData.names.filter(v => v.trim()).length;
+  document.querySelector('#board-filled-count').textContent = String(filled);
+  boardTitleDisplay.textContent = boardData.title;
+  boardTitleInput.value = boardData.title;
+  boardGrid.classList.toggle('is-editing', boardEditing);
+  boardToolbar.hidden = !boardEditing;
+  boardEditToggle.textContent = boardEditing ? 'DONE EDITING' : 'EDIT BOARD';
+  boardSaveStatus.textContent = boardEditing ? 'EDIT MODE' : 'VIEW MODE';
+}
+function editSquare(index) {
+  const next = window.prompt('Name or entry for square ' + (index + 1) + ':', boardData.names[index] || '');
+  if (next === null) return;
+  boardData.names[index] = next.trim().slice(0,48);
+  persistBoard();
+  renderBoard();
+}
+function persistBoard() {
+  try {
+    localStorage.setItem(boardStorageKey, JSON.stringify(boardData));
+    boardSaveStatus.textContent = 'DRAFT SAVED';
+  } catch { boardSaveStatus.textContent = 'SAVE UNAVAILABLE'; }
+}
+boardEditToggle.addEventListener('click', () => { boardEditing = !boardEditing; renderBoard(); });
+boardTitleInput.addEventListener('input', () => { boardData.title = boardTitleInput.value.trim().slice(0,70) || 'SPORT DOG SQUARES'; boardTitleDisplay.textContent = boardData.title; persistBoard(); });
+document.querySelector('#board-clear').addEventListener('click', () => {
+  if (!window.confirm('Clear all 100 square names?')) return;
+  boardData.names = Array(100).fill(''); persistBoard(); renderBoard();
+});
+document.querySelector('#board-export').addEventListener('click', () => {
+  const rows = [['Square','Name'], ...boardData.names.map((name,i)=>[i+1,name])];
+  const csv = rows.map(row => row.map(v => '"' + String(v).replaceAll('"','""') + '"').join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  const a = document.createElement('a'); a.href=url; a.download='sport-dog-squares-board.csv'; a.click(); URL.revokeObjectURL(url);
+});
+document.querySelector('#board-import').addEventListener('change', async event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  const text = await file.text();
+  const rows = text.split(/\r?\n/).slice(1).filter(Boolean);
+  const imported = Array(100).fill('');
+  rows.forEach(line => {
+    const match = line.match(/^\s*"?([0-9]{1,3})"?\s*,\s*"?((?:[^"]|"")*)"?\s*$/);
+    if (match) { const n=Number(match[1]); if(n>=1 && n<=100) imported[n-1]=match[2].replaceAll('""','"').slice(0,48); }
+  });
+  boardData.names = imported; persistBoard(); renderBoard(); event.target.value='';
+});
+renderBoard();
