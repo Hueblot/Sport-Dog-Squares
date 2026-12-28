@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { firebaseReady, signInOperator, watchAuth, startPresence, watchPublishedBoard, publishBoard } from './firebase.js';
 
 const app = document.querySelector('#app');
 
@@ -10,7 +11,7 @@ app.innerHTML = `
         <span class="brand-mark">SD</span>
         <span><strong>SPORT DOG SQUARES</strong><small>OFFICIAL LIVE DRAWING ROOM</small></span>
       </a>
-      <div class="topbar-right"><span class="live-dot"></span><span id="room-status">DRAWING ROOM OPEN</span><span class="top-divider"></span><span class="viewer-count"><span class="eye">◉</span><b id="viewer-count">—</b> WATCHING</span></div>
+      <div class="topbar-right"><button class="operator-open" id="operator-open" type="button">OPERATOR LOGIN</button><span class="live-dot"></span><span id="room-status">DRAWING ROOM OPEN</span><span class="top-divider"></span><span class="viewer-count"><span class="eye">◉</span><b id="viewer-count">—</b> WATCHING</span></div>
     </header>
 
     <main>
@@ -67,7 +68,38 @@ app.innerHTML = `
         </div>
         <div class="board-foot"><span><b id="board-filled-count">0</b> / 100 SQUARES ASSIGNED</span><span id="board-title-display">SPORT DOG SQUARES</span></div>
       </section>
-\n      <section class="notice-bar"><span class="notice-icon">ⓘ</span><p>This is the public viewing room. Official results are published by the authorized drawing operator.</p><span class="secure-label">OFFICIAL RESULTS</span></section>
+\n
+      <section class="music-panel" id="music-panel">
+        <div class="music-copy"><span class="section-kicker">LIVE BROADCAST AUDIO</span><h2>Music & Atmosphere</h2><p>Enable sound to hear the broadcast soundtrack. Each viewer controls their own volume.</p></div>
+        <div class="music-controls">
+          <button class="board-button" id="audio-enable" type="button">ENABLE SOUND</button>
+          <button class="board-button board-button-muted" id="audio-toggle" type="button" disabled>PLAY</button>
+          <label class="volume-control">VOLUME <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.65"></label>
+          <span class="music-track-label" id="music-track-label">NO TRACK SELECTED</span>
+        </div>
+        <audio id="broadcast-audio" preload="none" loop></audio>
+      </section>
+      <section class="operator-panel" id="operator-panel" hidden>
+        <div class="operator-panel-heading"><div><span class="section-kicker">PRIVATE CONTROL ROOM</span><h2>Operator Access</h2></div><button class="board-button board-button-muted" id="operator-close" type="button">CLOSE</button></div>
+        <form id="operator-login-form" class="operator-login">
+          <label>Email address<input id="operator-email" type="email" autocomplete="username" required placeholder="Your operator email"></label>
+          <label>Password<input id="operator-password" type="password" autocomplete="current-password" required placeholder="Password"></label>
+          <button class="board-button" type="submit" id="operator-login-submit">SIGN IN</button>
+          <p id="operator-auth-message" role="status">Private operator account required. Public visitors cannot edit the board.</p>
+        </form>
+        <div class="operator-tools" id="operator-tools" hidden>
+          <div class="operator-tool-title">BOARD PUBLISHING</div>
+          <p>Make your changes in the board editor, then publish them for every live viewer.</p>
+          <button class="board-button" id="board-publish" type="button">PUBLISH BOARD LIVE</button>
+          <div class="operator-tool-title">BROADCAST MUSIC</div>
+          <label class="operator-url-label">Public MP3 / audio URL<input id="music-url" type="url" placeholder="https://your-host.com/track.mp3"></label>
+          <button class="board-button board-button-muted" id="music-set-url" type="button">SET BROADCAST TRACK</button>
+          <label class="operator-url-label">Local audio preview<input id="music-file" type="file" accept="audio/*"></label>
+          <p class="operator-note">A local file previews only on this device. To broadcast to everyone, use a publicly accessible audio URL. Visitors must enable sound in their browser.</p>
+          <button class="board-button board-button-muted" id="operator-signout" type="button">SIGN OUT</button>
+        </div>
+      </section>
+      <section class="notice-bar"><span class="notice-icon">ⓘ</span><p>This is the public viewing room. Official results are published by the authorized drawing operator.</p><span class="secure-label">OFFICIAL RESULTS</span></section>
       <footer><span>SPORT DOG SQUARES LIVE</span><span>POWERED BY FRENCHTERRIERS.COM</span></footer>
     </main>
   </div>
@@ -166,6 +198,8 @@ const boardEditToggle = document.querySelector('#board-edit-toggle');
 const boardToolbar = document.querySelector('#board-toolbar');
 const boardSaveStatus = document.querySelector('#board-save-status');
 const boardStorageKey = 'sport-dog-squares-board-draft-v1';
+let operatorSignedIn = false;
+let publishedBoard = false;
 let boardEditing = false;
 let boardData = { title: 'SPORT DOG SQUARES', names: Array(100).fill('') };
 try {
@@ -197,6 +231,7 @@ function renderBoard() {
   boardGrid.classList.toggle('is-editing', boardEditing);
   boardToolbar.hidden = !boardEditing;
   boardEditToggle.textContent = boardEditing ? 'DONE EDITING' : 'EDIT BOARD';
+  boardEditToggle.hidden = !operatorSignedIn;
   boardSaveStatus.textContent = boardEditing ? 'EDIT MODE' : 'VIEW MODE';
 }
 function editSquare(index) {
@@ -212,7 +247,7 @@ function persistBoard() {
     boardSaveStatus.textContent = 'DRAFT SAVED';
   } catch { boardSaveStatus.textContent = 'SAVE UNAVAILABLE'; }
 }
-boardEditToggle.addEventListener('click', () => { boardEditing = !boardEditing; renderBoard(); });
+boardEditToggle.addEventListener('click', () => { if (!operatorSignedIn) return; boardEditing = !boardEditing; renderBoard(); });
 boardTitleInput.addEventListener('input', () => { boardData.title = boardTitleInput.value.trim().slice(0,70) || 'SPORT DOG SQUARES'; boardTitleDisplay.textContent = boardData.title; persistBoard(); });
 document.querySelector('#board-clear').addEventListener('click', () => {
   if (!window.confirm('Clear all 100 square names?')) return;
@@ -236,3 +271,80 @@ document.querySelector('#board-import').addEventListener('change', async event =
   boardData.names = imported; persistBoard(); renderBoard(); event.target.value='';
 });
 renderBoard();
+
+const operatorPanel = document.querySelector('#operator-panel');
+const operatorTools = document.querySelector('#operator-tools');
+const authMessage = document.querySelector('#operator-auth-message');
+document.querySelector('#operator-open').addEventListener('click', () => { operatorPanel.hidden = !operatorPanel.hidden; });
+document.querySelector('#operator-close').addEventListener('click', () => { operatorPanel.hidden = true; });
+function setOperator(user) {
+  operatorSignedIn = Boolean(user && user.email);
+  operatorTools.hidden = !operatorSignedIn;
+  document.querySelector('#operator-login-form').hidden = operatorSignedIn;
+  authMessage.textContent = operatorSignedIn ? 'Signed in as ' + user.email : (firebaseReady ? 'Sign in with your private operator account.' : 'Firebase project settings are not connected yet. Configure the project keys to enable secure sign-in.');
+  if (!operatorSignedIn) { boardEditing = false; renderBoard(); }
+  else { renderBoard(); }
+}
+watchAuth(setOperator);
+document.querySelector('#operator-login-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const button = document.querySelector('#operator-login-submit');
+  button.disabled = true; authMessage.textContent = 'Signing in…';
+  try {
+    await signInOperator(document.querySelector('#operator-email').value.trim(), document.querySelector('#operator-password').value);
+    authMessage.textContent = 'Signed in. Private controls unlocked.';
+  } catch (error) { authMessage.textContent = error.message || 'Sign-in failed. Check your credentials and Firebase setup.'; }
+  finally { button.disabled = false; }
+});
+document.querySelector('#operator-signout').addEventListener('click', async () => {
+  const { signOutOperator } = await import('./firebase.js');
+  await signOutOperator();
+});
+document.querySelector('#board-publish').addEventListener('click', async () => {
+  const button = document.querySelector('#board-publish'); button.disabled = true;
+  try {
+    await publishBoard(boardData);
+    document.querySelector('#board-save-status').textContent = 'PUBLISHED LIVE';
+  } catch (error) { document.querySelector('#board-save-status').textContent = error.message || 'PUBLISH FAILED'; }
+  finally { button.disabled = false; }
+});
+watchPublishedBoard(data => {
+  if (!data || !Array.isArray(data.names) || data.names.length !== 100) return;
+  publishedBoard = true;
+  if (!boardEditing) {
+    boardData = { title: String(data.title || 'SPORT DOG SQUARES'), names: data.names.map(v => String(v || '').slice(0,48)) };
+    renderBoard();
+    boardSaveStatus.textContent = 'LIVE BOARD';
+  }
+});
+startPresence(count => { document.querySelector('#viewer-count').textContent = String(count); });
+const audio = document.querySelector('#broadcast-audio');
+const audioEnable = document.querySelector('#audio-enable');
+const audioToggle = document.querySelector('#audio-toggle');
+const audioVolume = document.querySelector('#audio-volume');
+const trackLabel = document.querySelector('#music-track-label');
+let localAudioUrl = null;
+let broadcastTrackUrl = '';
+audio.volume = Number(audioVolume.value);
+audioEnable.addEventListener('click', async () => {
+  audioEnable.textContent = 'SOUND ENABLED'; audioToggle.disabled = !audio.src;
+  if (audio.src) { try { await audio.play(); audioToggle.textContent = 'PAUSE'; } catch { audioToggle.textContent = 'PLAY'; } }
+});
+audioToggle.addEventListener('click', async () => {
+  if (audio.paused) { try { await audio.play(); audioToggle.textContent = 'PAUSE'; } catch { trackLabel.textContent = 'TAP ENABLE SOUND FIRST'; } }
+  else { audio.pause(); audioToggle.textContent = 'PLAY'; }
+});
+audioVolume.addEventListener('input', () => { audio.volume = Number(audioVolume.value); });
+document.querySelector('#music-set-url').addEventListener('click', () => {
+  const url = document.querySelector('#music-url').value.trim();
+  if (!/^https:\/\//i.test(url)) { trackLabel.textContent = 'ENTER A PUBLIC HTTPS AUDIO URL'; return; }
+  broadcastTrackUrl = url; audio.src = url; audio.load(); trackLabel.textContent = 'BROADCAST TRACK SELECTED';
+  audioToggle.disabled = false;
+});
+document.querySelector('#music-file').addEventListener('change', event => {
+  const file = event.target.files?.[0]; if (!file) return;
+  if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+  localAudioUrl = URL.createObjectURL(file); audio.src = localAudioUrl; audio.load();
+  trackLabel.textContent = 'LOCAL PREVIEW: ' + file.name;
+  audioToggle.disabled = false;
+});
