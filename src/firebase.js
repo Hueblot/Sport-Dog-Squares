@@ -28,6 +28,14 @@ export function watchPublishedBoard(callback) {
   if (!db) { callback(null); return () => {}; }
   return onValue(ref(db, 'room/public/board'), snapshot => callback(snapshot.val()));
 }
+export async function publishMusicTrack(url) {
+  if (!auth?.currentUser || !db) throw new Error('Sign in to the private operator account first.');
+  await set(ref(db, 'room/public/music'), { url, updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
+}
+export function watchMusicTrack(callback) {
+  if (!db) { callback(null); return () => {}; }
+  return onValue(ref(db, 'room/public/music'), snapshot => callback(snapshot.val()));
+}
 export async function publishBoard(board) {
   if (!auth?.currentUser || !db) throw new Error('Sign in to the private operator account first.');
   await set(ref(db, 'room/public/board'), { title: String(board.title || 'SPORT DOG SQUARES'), names: board.names.map(v => String(v || '').slice(0,48)), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.uid });
