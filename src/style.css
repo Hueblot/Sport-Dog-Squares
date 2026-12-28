@@ -23,3 +23,68 @@ h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(42px,7vw,76px);lett
 
 .operator-open{background:transparent;border:1px solid #735f43;color:#d6b77e;padding:9px 11px;font:800 8px 'DM Sans';letter-spacing:1px;cursor:pointer}.operator-panel,.music-panel{margin-top:18px;border:1px solid #293847;background:linear-gradient(145deg,#172536,#0b141e);padding:22px}.operator-panel[hidden],.operator-tools[hidden],.operator-login[hidden]{display:none}.operator-panel-heading{display:flex;align-items:center;justify-content:space-between}.operator-panel-heading h2,.music-copy h2{font-family:'Barlow Condensed';font-size:25px;margin:5px 0}.operator-login{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end;margin-top:18px}.operator-login label,.operator-url-label{display:flex;flex-direction:column;gap:7px;color:#aebdca;font-size:9px;font-weight:700;letter-spacing:.6px}.operator-login input,.operator-url-label input{background:#0b141e;border:1px solid #43566a;color:#f1f5f8;padding:11px;font:12px 'DM Sans';min-width:0}.operator-login p,.operator-tools p,.operator-note{grid-column:1/-1;color:#91a0ae;font-size:10px;margin:2px 0}.operator-tools{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin-top:18px}.operator-tool-title{grid-column:1/-1;color:#c6a36b;font-size:9px;font-weight:800;letter-spacing:1.5px;border-top:1px solid #344454;padding-top:13px}.operator-url-label{grid-column:1/-1}.music-panel{display:flex;justify-content:space-between;align-items:center;gap:24px}.music-copy{max-width:360px}.music-copy p{color:#8f9eae;font-size:10px;line-height:1.6}.music-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.volume-control{display:flex;align-items:center;gap:8px;color:#9eacba;font-size:8px;font-weight:800;letter-spacing:1px}.volume-control input{width:90px;accent-color:#d4ad68}.music-track-label{font-size:8px;color:#c4a36b;letter-spacing:1px}.board-button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:760px){.operator-login{grid-template-columns:1fr}.operator-tools{grid-template-columns:1fr}.music-panel{align-items:flex-start;flex-direction:column}.music-controls{width:100%}.operator-open{font-size:7px;padding:8px}}
+
+
+/* Sport Dog Squares — approved black, champagne-gold and ivory broadcast identity */
+:root{font-family:'DM Sans',sans-serif;color:#f5eee2;background:#090704}
+body{background:radial-gradient(ellipse at 50% -18%,#4b3218 0%,#171008 36%,#080604 76%);color:#f5eee2}
+.topbar{background:rgba(8,6,3,.96);border-bottom:1px solid #806034}
+.brand-mark{border-color:#c49a56;color:#e7c27e}
+.brand strong{color:#f6e9d2;letter-spacing:2px}
+.brand small{color:#b49a72}
+.topbar-right{color:#c9b99e}
+.live-dot,.tiny-live{background:#e4b96c;box-shadow:0 0 12px #e4b96c}
+.viewer-count{color:#c8b99f}.viewer-count b{color:#fff3df}.eye{color:#e4b96c}
+main{max-width:1500px;padding-top:28px}
+.hero{margin-bottom:24px}
+.eyebrow,.section-kicker{color:#d7b477}
+.eyebrow-line{background:#947044}
+h1{color:#fff8ed;text-shadow:0 4px 24px #000}
+h1 em{color:#e4b96c}
+.hero-copy{color:#c3b39a}
+.broadcast-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"machine board" "result board";align-items:stretch;gap:16px}
+.machine-panel{grid-area:machine;border:1px solid #76582f;background:linear-gradient(145deg,rgba(35,24,12,.98),rgba(10,7,4,.99));box-shadow:0 18px 55px #0009,0 0 22px #b7833520}
+.result-panel{grid-area:result;border:1px solid #76582f;background:linear-gradient(145deg,#24180d,#0b0805);padding:20px}
+.board-panel{grid-area:board;margin-top:0;border:1px solid #9d7740;background:linear-gradient(145deg,rgba(34,23,12,.98),rgba(9,7,4,.99));box-shadow:0 18px 55px #0009;padding:20px}
+.panel-heading{border-bottom:1px solid #5b4327}
+.panel-heading h2,.board-heading h2,.operator-panel-heading h2,.music-copy h2{color:#fff5e4}
+.status-pill{color:#f0d6a5;border-color:#997442;background:#1a1108}
+.machine-stage{background:radial-gradient(ellipse at 50% 45%,#5a3b1c 0%,#26190d 43%,#0b0805 82%)}
+.machine-stage:before{background:linear-gradient(90deg,#0b0805 0%,transparent 23%,transparent 77%,#0b0805 100%)}
+.stage-glow{background:#e5b96b28}
+.machine-base{color:#f2cc83}
+.machine-base b{color:#c3a77c}
+.machine-footer{border-top:1px solid #5b4327;color:#b9a587}
+.result-screen{background:linear-gradient(145deg,#100b06,#2b1c0c);border:1px solid #8c693b;box-shadow:inset 0 0 30px #0009}
+.result-label,.result-caption{color:#d0b88f}
+.result-number{color:#f0c878;text-shadow:0 0 24px #d8a95470}
+.draw-stats{border-bottom-color:#5b4327}.draw-stats div+div{border-left-color:#5b4327}
+.draw-stats span{color:#c1ae8e}.draw-stats strong{color:#fff4e1}
+.history-heading{color:#e5c27e}.history-heading span+span{color:#c0ad8e}
+.history-ball{background:linear-gradient(145deg,#fff4d9,#c69a54);color:#24170a}
+.board-heading p{color:#c4b292}
+.board-save-status{color:#e4c17d}
+.board-button{border:1px solid #d4ae6b;background:linear-gradient(145deg,#f3d99d,#b7833e);color:#211508;box-shadow:0 3px 12px #0006}
+.board-button-muted{background:linear-gradient(145deg,#2a1c0e,#120d07);border-color:#82613a;color:#f0dfbf}
+.board-toolbar{background:#100b06;border-color:#634a2b}
+.board-label{color:#e0c89e}
+.board-toolbar input:not([type=file]){background:#0b0805;border-color:#72552f;color:#fff4e3}
+.board-hint{color:#c2ae8d}
+.square-cell{border:1px solid #8a6939;background:linear-gradient(145deg,#21170c,#0d0905)}
+.square-cell.is-assigned{border-color:#d0a45d;background:linear-gradient(145deg,#3a2814,#1a1108)}
+.square-number{color:#e9c77f}.square-name{color:#fff5e4}
+.square-cell:not(.is-assigned) .square-name{color:#b39a73}
+.board-grid.is-editing .square-cell:hover,.board-grid.is-editing .square-cell:focus{outline-color:#f0ce87}
+.board-foot{border-top-color:#634a2b;color:#c3ae8c}.board-foot b{color:#f0ce87}
+.operator-panel,.music-panel,.notice-bar{border-color:#76582f;background:linear-gradient(145deg,#24180d,#0b0805)}
+.operator-open{border-color:#9a7644;color:#f0d39d}
+.operator-login label,.operator-url-label{color:#e0cba7}
+.operator-login input,.operator-url-label input{background:#0b0805;border-color:#72552f;color:#fff4e3}
+.operator-login p,.operator-tools p,.operator-note,.music-copy p{color:#c2ae8d}
+.operator-tool-title{color:#e4c17d;border-top-color:#634a2b}
+.volume-control{color:#d6c19d}.volume-control input{accent-color:#e1b969}
+.music-track-label{color:#e4c17d}
+.notice-bar{background:#140e07}.notice-icon{color:#e4bd74}.notice-bar p{color:#c9b99e}.secure-label{color:#e4c17d}
+footer{color:#a58d69}
+@media(max-width:900px){.broadcast-grid{grid-template-columns:1fr;grid-template-areas:"machine" "board" "result"}.board-grid{min-width:0}}
+@media(max-width:560px){.board-grid{gap:3px}.square-cell{min-height:52px;padding:3px 1px}.square-number{font-size:7px}.square-name{font-size:7px}.board-panel{padding:13px}.machine-stage{height:330px}}
