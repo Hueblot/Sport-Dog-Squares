@@ -86,7 +86,7 @@ chamber.add(wire);
 
 const ballColors = [0xe8f0f8,0xe5b94e,0x3e8bdc,0xd85c53,0x5dbb89,0xb08add];
 const balls = [];
-const ballGeo = new THREE.SphereGeometry(0.205, 28, 22);
+const ballGeo = new THREE.SphereGeometry(0.155, 28, 22);
 const numberCanvas = document.createElement('canvas');
 numberCanvas.width = 128; numberCanvas.height = 128;
 const nctx = numberCanvas.getContext('2d');
@@ -97,14 +97,14 @@ function makeNumberTexture(number, color) {
   ctx.fillStyle = '#111923'; ctx.font = 'bold 48px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(number),64,67);
   const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
-for (let i=1;i<=48;i++) {
+for (let i=1;i<=100;i++) {
   const material = new THREE.MeshStandardMaterial({ color: ballColors[(i-1)%ballColors.length], roughness: 0.3, metalness: 0.04 });
   const ball = new THREE.Mesh(ballGeo, material);
   const u = Math.random()*Math.PI*2, v = Math.acos(2*Math.random()-1), r = 1.7*Math.cbrt(Math.random());
   ball.position.set(r*Math.sin(v)*Math.cos(u),r*Math.sin(v)*Math.sin(u),r*Math.cos(v));
   ball.userData.velocity = new THREE.Vector3((Math.random()-.5)*.018,(Math.random()-.5)*.018,(Math.random()-.5)*.018);
-  const label = new THREE.Mesh(new THREE.CircleGeometry(0.105,24),new THREE.MeshBasicMaterial({map:makeNumberTexture(i,ballColors[(i-1)%ballColors.length]), transparent:true}));
-  label.position.z = 0.198; ball.add(label); balls.push(ball); chamber.add(ball);
+  const label = new THREE.Mesh(new THREE.CircleGeometry(0.082,24),new THREE.MeshBasicMaterial({map:makeNumberTexture(i,ballColors[(i-1)%ballColors.length]), transparent:true}));
+  label.position.z = 0.149; ball.add(label); balls.push(ball); chamber.add(ball);
 }
 const ringMat = new THREE.MeshStandardMaterial({color:0x637b91,metalness:.82,roughness:.25});
 for (const y of [-2.22,2.22]) {
