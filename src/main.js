@@ -16,7 +16,7 @@ app.innerHTML = `
 
     <main>
       <section class="hero">
-        <div class="eyebrow"><span class="eyebrow-line"></span> THE OFFICIAL DRAWING ROOM <span class="eyebrow-line"></span></div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> SPORT DOG SYNDICATE PRESENTS <span class="eyebrow-line"></span></div>
         <h1>SPORT DOG <em>SQUARES</em></h1>
         <p class="hero-copy">One draw. One number. Live for everybody.</p>
       </section>
@@ -107,7 +107,7 @@ app.innerHTML = `
 
 const mount = document.querySelector('#machine-canvas');
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0b111a');
+scene.background = new THREE.Color('#100b06');
 const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
 camera.position.set(0, 0.2, 8.8);
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -118,23 +118,23 @@ renderer.toneMappingExposure = 1.25;
 mount.appendChild(renderer.domElement);
 
 scene.add(new THREE.AmbientLight(0xffffff, 1.25));
-const key = new THREE.PointLight(0x9bc8ff, 34, 18); key.position.set(-3, 4, 5); scene.add(key);
-const rim = new THREE.PointLight(0x2c83ff, 28, 15); rim.position.set(4, 0, -2); scene.add(rim);
-const warm = new THREE.PointLight(0xffb65c, 9, 10); warm.position.set(0, -3, 3); scene.add(warm);
+const key = new THREE.PointLight(0xffd28a, 38, 18); key.position.set(-3, 4, 5); scene.add(key);
+const rim = new THREE.PointLight(0xffb94f, 32, 15); rim.position.set(4, 0, -2); scene.add(rim);
+const warm = new THREE.PointLight(0xffe1a6, 16, 10); warm.position.set(0, -3, 3); scene.add(warm);
 
 const chamber = new THREE.Group(); scene.add(chamber);
 const glass = new THREE.Mesh(
   new THREE.SphereGeometry(2.25, 64, 48),
-  new THREE.MeshPhysicalMaterial({ color: 0x9ec8e8, metalness: 0.08, roughness: 0.08, transmission: 0.88, thickness: 0.25, transparent: true, opacity: 0.23, ior: 1.18, side: THREE.DoubleSide })
+  new THREE.MeshPhysicalMaterial({ color: 0xe7d4b4, metalness: 0.08, roughness: 0.08, transmission: 0.88, thickness: 0.25, transparent: true, opacity: 0.23, ior: 1.18, side: THREE.DoubleSide })
 );
 chamber.add(glass);
 const wire = new THREE.Mesh(
   new THREE.SphereGeometry(2.27, 36, 24),
-  new THREE.MeshBasicMaterial({ color: 0x8cbbe5, wireframe: true, transparent: true, opacity: 0.13 })
+  new THREE.MeshBasicMaterial({ color: 0xd7b77a, wireframe: true, transparent: true, opacity: 0.13 })
 );
 chamber.add(wire);
 
-const ballColors = [0xe8f0f8,0xe5b94e,0x3e8bdc,0xd85c53,0x5dbb89,0xb08add];
+const ballColors = [0xf7f3e9,0xe8d5b1,0xfafafa,0xd7b77a,0xeee5d5,0xc6a66b];
 const balls = [];
 const ballGeo = new THREE.SphereGeometry(0.155, 28, 22);
 const numberCanvas = document.createElement('canvas');
@@ -156,14 +156,14 @@ for (let i=1;i<=100;i++) {
   const label = new THREE.Mesh(new THREE.CircleGeometry(0.082,24),new THREE.MeshBasicMaterial({map:makeNumberTexture(i,ballColors[(i-1)%ballColors.length]), transparent:true}));
   label.position.z = 0.149; ball.add(label); balls.push(ball); chamber.add(ball);
 }
-const ringMat = new THREE.MeshStandardMaterial({color:0x637b91,metalness:.82,roughness:.25});
+const ringMat = new THREE.MeshStandardMaterial({color:0xb18a4d,metalness:.82,roughness:.25});
 for (const y of [-2.22,2.22]) {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62,0.12,16,64),ringMat);
   ring.rotation.x = Math.PI/2; ring.position.y = y; chamber.add(ring);
 }
 const neck = new THREE.Mesh(new THREE.CylinderGeometry(.52,.66,.58,48),ringMat); neck.position.y=-2.35; chamber.add(neck);
 const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.48,.55,64),new THREE.MeshStandardMaterial({color:0x172332,metalness:.72,roughness:.32})); pedestal.position.y=-2.75; chamber.add(pedestal);
-const pedestalEdge = new THREE.Mesh(new THREE.TorusGeometry(1.35,.035,12,64),new THREE.MeshBasicMaterial({color:0x6ca8dc})); pedestalEdge.rotation.x=Math.PI/2; pedestalEdge.position.y=-2.52; chamber.add(pedestalEdge);
+const pedestalEdge = new THREE.Mesh(new THREE.TorusGeometry(1.35,.035,12,64),new THREE.MeshBasicMaterial({color:0xe4b96c})); pedestalEdge.rotation.x=Math.PI/2; pedestalEdge.position.y=-2.52; chamber.add(pedestalEdge);
 
 function resize() {
   const w = mount.clientWidth, h = mount.clientHeight;
@@ -190,7 +190,10 @@ function animate() {
 animate();
 
 window.addEventListener('resize',resize);
-\n
+
+const broadcastGrid = document.querySelector('.broadcast-grid');
+broadcastGrid.appendChild(document.querySelector('#squares-board'));
+
 const boardGrid = document.querySelector('#board-grid');
 const boardTitleInput = document.querySelector('#board-title-input');
 const boardTitleDisplay = document.querySelector('#board-title-display');
