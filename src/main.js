@@ -359,7 +359,7 @@ function renderDraw(data) {
   const history = document.querySelector('#history-list'); history.innerHTML = '';
   if (!drawnNumbers.length) history.innerHTML = '<p class="empty-history">The official results will appear here.</p>';
   drawnNumbers.slice().reverse().forEach(n => { const el=document.createElement('span'); el.className='history-ball'; el.textContent=String(n).padStart(2,'0'); history.appendChild(el); });
-  balls.forEach(ball => { const out = drawnNumbers.includes(ball.userData.number); ball.visible = !out; });
+  balls.forEach(ball => { const n=ball.userData.number; const isLast=n===last; ball.visible = !drawnNumbers.includes(n) || isLast; if(isLast){ ball.position.set(0,-1.55,1.85); ball.scale.setScalar(1.65); } else { ball.scale.setScalar(1); } });
 }
 watchDraw(renderDraw);
 document.querySelector('#draw-next').addEventListener('click', async () => {
@@ -387,7 +387,7 @@ document.querySelector('#draw-reset').addEventListener('click', async () => {
   try { await publishDraw([]); balls.forEach(ball=>{ball.visible=true;ball.scale.setScalar(1);}); renderDraw({numbers:[]}); document.querySelector('#machine-status').innerHTML='<i></i> STANDBY'; }
   catch(error) { authMessage.textContent=error.message; }
 });
-watchBackground(data => { const stage=document.querySelector('.machine-stage'); if (data?.image) { stage.style.backgroundImage='linear-gradient(90deg,rgba(8,6,3,.68),rgba(8,6,3,.18),rgba(8,6,3,.68)),url("'+data.image+'")'; stage.style.backgroundSize='cover'; stage.style.backgroundPosition='center'; } else { stage.style.backgroundImage=''; } });
+watchBackground(data => { const shell=document.querySelector('.site-shell'); if (data?.image) { shell.style.backgroundImage='linear-gradient(rgba(8,6,3,.76),rgba(8,6,3,.84)),url("'+data.image+'")'; shell.style.backgroundSize='cover'; shell.style.backgroundPosition='center'; shell.style.backgroundAttachment='fixed'; } else { shell.style.backgroundImage=''; shell.style.backgroundAttachment=''; } });
 document.querySelector('#background-file').addEventListener('change', async e => {
   const file=e.target.files?.[0]; if(!file) return;
   if(!file.type.startsWith('image/')) { authMessage.textContent='Choose an image file.'; return; }
