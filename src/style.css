@@ -88,3 +88,17 @@ h1 em{color:#e4b96c}
 footer{color:#a58d69}
 @media(max-width:900px){.broadcast-grid{grid-template-columns:1fr;grid-template-areas:"machine" "board" "result"}.board-grid{min-width:0}}
 @media(max-width:560px){.board-grid{gap:3px}.square-cell{min-height:52px;padding:3px 1px}.square-number{font-size:7px}.square-name{font-size:7px}.board-panel{padding:13px}.machine-stage{height:330px}}
+
+
+/* Ticket, payment and payout information on the public board */
+.board-meta{display:grid;grid-template-columns:minmax(150px,.55fr) minmax(0,1.45fr);gap:12px;margin:16px 0;padding:14px 16px;border:1px solid #8a6939;background:linear-gradient(145deg,#24190d,#100b06)}
+.board-meta>div{min-width:0}.meta-label{display:block;color:#e4c17d;font-size:8px;font-weight:800;letter-spacing:1.5px;margin-bottom:7px}
+.board-meta strong{display:block;color:#fff1d8;font-size:18px;overflow-wrap:anywhere}
+.board-meta p{margin:0;color:#e6d8c2;font-size:11px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.board-toolbar textarea{background:#0b0805;border:1px solid #72552f;color:#fff4e3;padding:9px 10px;font:10px 'DM Sans';min-width:220px;min-height:48px;resize:vertical;flex:1}
+.board-toolbar textarea:focus,.board-toolbar input:focus{outline:2px solid #d7b477;outline-offset:1px}
+.operator-tools #draw-next{grid-column:1/-1;min-height:44px;font-size:11px}
+.operator-tools #draw-reset{justify-self:start}
+.operator-tools .operator-note{grid-column:1/-1}
+.machine-stage{background-repeat:no-repeat;background-position:center;background-size:cover}
+@media(max-width:700px){.board-meta{grid-template-columns:1fr}.board-meta strong{font-size:16px}.board-toolbar textarea{min-width:100%;width:100%}.operator-tools #draw-reset{width:100%}}
